@@ -72,7 +72,7 @@ function home(){
   const ex=monthExp(),tot=sum(ex),hor=sum(ex.filter(e=>e.h));
   const now=new Date(),day=now.getDate(),dim=new Date(now.getFullYear(),now.getMonth()+1,0).getDate();
   const fx=sum(S.fixed),Bs=S.income[today().slice(0,7)]||0,xi=sum((S.inc||[]).filter(i=>i.date.startsWith(today().slice(0,7)))),B=Bs+xi,proj=tot/day*dim,used=B?(tot+fx)/B:0,uv=B>fx?tot/(B-fx):2,elapsed=day/dim;
-  const ask=`<div class="card"><div style="font-weight:700;margin-bottom:8px">${Bs?'Sueldo del mes':'¿Cuánto cobraste este mes?'}</div><input class="money" type="text" inputmode="decimal" placeholder="$ 0" value="${mv(Bs)}" oninput="qIncome(this.value)" onchange="setIncome(this.value)">${Bs?'':'<div class="sm" style="margin-top:8px">Lo uso para ir restando tus gastos.</div>'}</div>`;
+  const ask=`<div class="card"><div style="font-weight:700;margin-bottom:8px">${Bs?'Sueldo del mes':'¿Cuánto cobraste este mes?'}</div><div class="row" style="gap:8px;margin:0"><input class="money" type="text" inputmode="decimal" placeholder="$ 0" value="${mv(Bs)}" style="flex:1" oninput="qIncome(this.value)" onchange="setIncome(this.value)" onkeydown="if(event.key==='Enter')okUp()"><button class="btn s" onclick="okUp()">${Bs?'Actualizar':'Listo'}</button></div>${Bs?'':'<div class="sm" style="margin-top:8px">Lo uso para ir restando tus gastos.</div>'}</div>`;
   let col='var(--ok)',msg='Cargá tus gastos para empezar';
   if(B&&ex.length){
     if(used>1){col='var(--bad)';msg='Te pasaste del presupuesto'}
@@ -157,6 +157,7 @@ function recon(){
   <div class="row"><span class="lbl">Fijos ya vencidos</span><span class="val">−${fmt(fx)}</span></div>
   <div class="row"><b>Debería haber</b><span class="val">${exp<0?'−':''}${fmt(Math.abs(exp))}</span></div>
   <div class="row" style="margin-top:6px"><span class="lbl">Tengo hoy en el banco</span><input class="money" type="text" inputmode="decimal" style="width:150px;text-align:right" value="${mv(b.real)}" placeholder="$ 0" oninput="qBal('real',this.value)" onchange="setBal('real',this.value)"></div>
+  <button class="btn" onclick="okUp()">Calcular</button>
   ${res}${ef?`<div class="sm" style="margin-top:10px">Los gastos en efectivo (${fmt(ef)}) no se descuentan del banco.</div>`:''}</div>`;
 }
 function where(B,tot,fx){
@@ -542,6 +543,8 @@ function setGoalP(v){keep(()=>{S.goalP=Math.min(100,Math.max(0,parseInt(String(v
 function qGoal(v){S.goal=Math.max(0,parseMoney(v));save()}
 function qGoalM(v){S.goalM=Math.max(0,parseMoney(v));save()}
 function setIncome(v){S.income[today().slice(0,7)]=Math.max(0,parseMoney(v));save();render()}
+// Botón Listo: en iPhone el campo no avisa que terminaste de escribir, así que cerramos el teclado y redibujamos
+function okUp(){const a=document.activeElement;if(a&&a.blur)a.blur();keep(()=>{})}
 function keep(fn){const y=window.scrollY;fn();save();render();window.scrollTo(0,y)}
 function setGoal(v){keep(()=>{S.goal=Math.max(0,parseMoney(v))})}
 function setGoalM(v){keep(()=>{S.goalM=Math.max(0,parseMoney(v))})}
@@ -574,7 +577,7 @@ function plan(B){
   const P=S.goalP||0,ex=monthExp(),tot=sum(ex),fx=sum(S.fixed),n=new Date(),d=n.getDate(),dim=new Date(n.getFullYear(),n.getMonth()+1,0).getDate();
   const proj=tot/d*dim+fx,extra=sum(ex.filter(e=>e.h))/d*dim*S.pct/100;
   const chipsP=[5,10,20].map(p=>`<button class="chip ${P===p?'on':''}" onclick="keep(()=>{S.goalP=${p}})">${p}%</button>`).join('');
-  let h=`<div class="card"><div style="font-weight:700;margin-bottom:10px">🎯 Meta de ahorro</div><div class="row"><span class="lbl">Quiero ahorrar un</span><span style="display:flex;align-items:center;gap:6px"><input type="text" inputmode="numeric" style="width:80px;text-align:right" value="${P||''}" placeholder="0" oninput="qGoalP(this.value)" onchange="setGoalP(this.value)"><b>%</b></span></div><div class="flt" style="margin:10px 0 0">${chipsP}</div><div class="sm" style="margin-top:8px">Porcentaje del sueldo que te va quedando.</div>`;
+  let h=`<div class="card"><div style="font-weight:700;margin-bottom:10px">🎯 Meta de ahorro</div><div class="row"><span class="lbl">Quiero ahorrar un</span><span style="display:flex;align-items:center;gap:6px"><input type="text" inputmode="numeric" style="width:80px;text-align:right" value="${P||''}" placeholder="0" oninput="qGoalP(this.value)" onchange="setGoalP(this.value)"><b>%</b><button class="btn s" style="padding:8px 12px" onclick="okUp()">Listo</button></span></div><div class="flt" style="margin:10px 0 0">${chipsP}</div><div class="sm" style="margin-top:8px">Porcentaje del sueldo que te va quedando.</div>`;
   if(P){
     if(!B){h+=`<div class="sm" style="margin-top:12px">Cargá tu sueldo para calcular cuánto ahorrar.</div>`}
     else{
