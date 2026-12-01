@@ -462,9 +462,18 @@ function chips(){
   $('#ch').innerHTML=CATS.map(c=>`<button class="chip ${c.id===cat?'on':''}" onclick="pick('${c.id}')">${c.e} ${c.n}</button>`).join('');
 }
 function pick(id){cat=id;$('#h').checked=!!cat$(id).h;chips()}
+let kind='exp';
+function kindChips(){
+  $('#kc').innerHTML=`<button class="chip ${kind==='exp'?'on':''}" onclick="setKind('exp')">💸 Gasto</button><button class="chip ${kind==='inc'?'on':''}" onclick="setKind('inc')">💰 Ingreso</button>`;
+  const g=kind==='exp';$('#gx').style.display=g?'':'none';$('#gx2').style.display=g?'':'none';
+  $('#n').placeholder=g?'¿Qué fue este gasto? (opcional)':'Concepto (ej: sueldo, service, transferencia)';
+  $('#sb').textContent=g?'Guardar gasto':'Guardar ingreso';
+}
+function setKind(k){kind=k;kindChips()}
 function openSheet(){
+  kind='exp';const sc=$('#scs');if(sc){sc.style.display='none';sc.textContent=''}
   cat='cafe';$('#a').value='';$('#n').value='';$('#d').value=today();$('#h').checked=true;pay=S.lastPay||'dig';cur='ars';curChips();payChips();chips();
-  $('#sh').classList.add('o');setTimeout(()=>$('#a').focus(),50);
+  kindChips();$('#sh').classList.add('o');setTimeout(()=>$('#a').focus(),50);
 }
 function closeSheet(){$('#sh').classList.remove('o')}
 function saveExp(){
@@ -472,6 +481,7 @@ function saveExp(){
   if(!amt||amt<=0){$('#a').focus();return}
   const fxo=cur==='usd'?{usd:amt,rate:fxRate()}:{};
   if(cur==='usd')amt=Math.round(amt*fxo.rate*100)/100;
+  if(kind==='inc'){S.inc.push({id:Date.now(),amt,note:$('#n').value.trim(),date:$('#d').value||today()});save();closeSheet();render();return}
   S.exp.push({...fxo,id:Date.now(),amt,cat,note:$('#n').value.trim(),date:$('#d').value||today(),h:$('#h').checked?1:0,pay,rev:0});S.lastPay=pay;
   save();closeSheet();render();
 }
