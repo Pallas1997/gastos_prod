@@ -14,6 +14,46 @@
     return loading;
   }
 
+  // PDF: usamos pdf.js (gratis, corre en el celu)
+  let pdfLoading = null;
+  function loadPdfJs() {
+    if (window.pdfjsLib) return Promise.resolve();
+    if (pdfLoading) return pdfLoading;
+    pdfLoading = new Promise((ok, fail) => {
+      const s = document.createElement('script');
+      s.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+      s.onload = () => { window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'; ok(); };
+      s.onerror = () => { pdfLoading = null; fail(new Error('No pude cargar el lector de PDF. Revisá tu conexión.')); };
+      document.head.appendChild(s);
+    });
+    return pdfLoading;
+  }
+  // Devuelve el texto de la primera página (armando las líneas por posición) y la página dibujada por si hay que leerla como imagen
+  async function readPdf(file) {
+    await loadPdfJs();
+    const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
+    const page = await pdf.getPage(1);
+    const tc = await page.getTextContent();
+    const rows = [];
+    tc.items.forEach(it => {
+      if (!it.str || !it.str.trim()) return;
+      const y = Math.round(it.transform[5]), x = it.transform[4];
+      let r = rows.find(r => Math.abs(r.y - y) <= 3);
+      if (!r) rows.push(r = { y, parts: [] });
+      r.parts.push({ x, s: it.str });
+    });
+    rows.sort((a, b) => b.y - a.y);
+    const text = rows.map(r => r.parts.sort((a, b) => a.x - b.x).map(p => p.s).join(' ').replace(/\s+/g, ' ').trim()).join('\n');
+    return { text, page };
+  }
+  async function pdfToCanvas(page) {
+    const vp0 = page.getViewport({ scale: 1 }), k = Math.min(3, 1800 / Math.max(vp0.width, vp0.height));
+    const vp = page.getViewport({ scale: k }), c = document.createElement('canvas');
+    c.width = vp.width; c.height = vp.height;
+    await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
+    return c;
+  }
+
   // Achica la imagen y la pasa a gris para que se lea mejor y más rápido
   function prep(file) {
     return new Promise((ok, fail) => {
@@ -138,12 +178,24 @@
   window.scanReceipt = async function (inp) {
     const f = inp.files && inp.files[0]; inp.value = ''; if (!f) return;
     try {
-      setStatus('Cargando el lector… (la primera vez tarda un poco)');
-      await loadTesseract();
-      const canvas = await prep(f);
-      setStatus('Leyendo el comprobante… 0%');
-      const r = await Tesseract.recognize(canvas, 'spa', { logger: m => { if (m.status === 'recognizing text') setStatus('Leyendo el comprobante… ' + Math.round(m.progress * 100) + '%'); } });
-      const t = r.data.text || '';
+      let t = '', source = null;
+      const isPdf = f.type === 'application/pdf' || /\.pdf$/i.test(f.name);
+      if (isPdf) {
+        setStatus('Abriendo el PDF…');
+        const r = await readPdf(f);
+        t = r.text;
+        // PDF escaneado (sin texto adentro): lo leemos como imagen
+        if (t.replace(/\s/g, '').length < 20) source = await pdfToCanvas(r.page);
+      } else if (!/^image\//.test(f.type)) {
+        throw new Error('Ese tipo de archivo no lo puedo leer. Usá una foto, una captura o un PDF.');
+      } else source = await prep(f);
+      if (source) {
+        setStatus('Cargando el lector… (la primera vez tarda un poco)');
+        await loadTesseract();
+        setStatus('Leyendo el comprobante… 0%');
+        const r = await Tesseract.recognize(source, 'spa', { logger: m => { if (m.status === 'recognizing text') setStatus('Leyendo el comprobante… ' + Math.round(m.progress * 100) + '%'); } });
+        t = r.data.text || '';
+      }
       if (!M.myName && /para|de\s*\n|destinatario|origen/i.test(t) && /transfer/i.test(t)) {
         const n = await dlg({ title: '¿Cómo figura tu nombre en los comprobantes?', msg: 'Así sé si una transferencia la mandaste vos (gasto) o te la mandaron a vos (ingreso). Lo pregunto una sola vez.', input: 1, def: '', ok: 'Guardar', cancel: 'Saltar' });
         if (n && n.trim()) { M.myName = n.trim(); save(); }
