@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-title" content="Gastos">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <title>Mis gastos</title>
-<link rel="stylesheet" href="css/styles.css?v=1796135460">
+<link rel="stylesheet" href="css/styles.css?v=1796136031">
 </head>
 <body>
 <button class="tg" id="tg" onclick="toggleTheme()" aria-label="Cambiar tema"></button>
@@ -25,7 +25,7 @@
 </nav>
 <div id="sh" onclick="if(event.target===this)closeSheet()">
 <div class="sheet">
-<div class="row" style="gap:8px;margin:0 0 12px"><div class="chips" id="kc" style="margin:0"></div><label class="chip scan" style="cursor:pointer">📷 Comprobante<input type="file" accept="image/*,application/pdf,.pdf" onchange="scanReceipt(this)" style="display:none"></label></div>
+<div class="row" style="gap:8px;margin:0 0 12px;flex-wrap:wrap"><div class="chips" id="kc" style="margin:0"></div><span style="display:flex;gap:6px"><label class="chip scan" style="cursor:pointer">📷 Foto<input type="file" accept="image/*" onchange="scanReceipt(this)" style="display:none"></label><label class="chip scan" style="cursor:pointer">📄 PDF<input type="file" accept="application/pdf" onchange="scanReceipt(this)" style="display:none"></label></span></div>
 <div class="sm" id="scs" style="margin:-4px 0 10px;display:none"></div>
 <div class="chips" id="cc" style="margin:0 0 10px"></div>
 <input id="a" class="amt money" type="text" inputmode="decimal" placeholder="$ 0" autocomplete="off" oninput="prevU()">
@@ -39,9 +39,9 @@
 </div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script src="js/config.js?v=1796135460"></script>
-<script src="js/app.js?v=1796135460"></script>
-<script src="js/receipt.js?v=1796135460"></script>
-<script src="js/sync.js?v=1796135460"></script>
+<script src="js/config.js?v=1796136031"></script>
+<script src="js/app.js?v=1796136031"></script>
+<script src="js/receipt.js?v=1796136031"></script>
+<script src="js/sync.js?v=1796136031"></script>
 </body>
 </html>
